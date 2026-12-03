@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AR Panda</title>
+<title>AR Modul Hewan</title>
 <script src="./lib/aframe-v1.5.0.min.js"></script>
 <script src="./lib/mindar-image-aframe.prod.js"></script>
 <style>
@@ -17,20 +17,27 @@ button{font-size:20px;padding:14px 40px;border:0;border-radius:999px;background:
 </head>
 <body>
 <div id="start">
-  <h1>AR Panda</h1>
-  <img src="./kartu-panda.png" alt="Gambar panda pemicu AR">
-  <p id="msg">Siapkan gambar panda di modul, lalu tekan Mulai.</p>
+  <h1>AR Modul Hewan</h1>
+  <div style="display:flex;gap:12px"><img src="./kartu-panda.png" alt="Kartu panda" style="width:40vw;max-width:180px"><img src="./kartu-singa.png" alt="Kartu singa" style="width:40vw;max-width:180px"></div>
+  <p id="msg">Siapkan gambar hewan di modul, lalu tekan Mulai.</p>
   <button id="go" disabled>Memuat...</button>
 </div>
-<div id="hint">Arahkan kamera ke gambar panda</div>
+<div id="hint">Arahkan kamera ke gambar di modul</div>
 
 <div id="wrap">
-<a-scene mindar-image="imageTargetSrc: ./target.mind; autoStart: false; uiScanning: no; uiLoading: no" embedded vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
-  <a-assets><img id="info" src="./info.png"></a-assets>
+<a-scene mindar-image="imageTargetSrc: ./target.mind?v=2; autoStart: false; uiScanning: no; uiLoading: no" embedded vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-assets><img id="info" src="./info.png"><img id="info-singa" src="./info-singa.png"></a-assets>
   <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
-  <a-entity id="target" mindar-image-target="targetIndex: 0">
+  <!-- target 0: panda -->
+  <a-entity class="target" mindar-image-target="targetIndex: 0">
     <a-entity id="bambu"></a-entity>
     <a-plane src="#info" position="0 -0.72 0.15" width="1" height="0.41" material="transparent: true; shader: flat"
+      animation="property: position; from: 0 -0.72 0.05; to: 0 -0.72 0.2; dir: alternate; loop: true; dur: 1500"></a-plane>
+  </a-entity>
+  <!-- target 1: singa -->
+  <a-entity class="target" mindar-image-target="targetIndex: 1">
+    <a-entity id="rumput"></a-entity>
+    <a-plane src="#info-singa" position="0 -0.72 0.15" width="1" height="0.41" material="transparent: true; shader: flat"
       animation="property: position; from: 0 -0.72 0.05; to: 0 -0.72 0.2; dir: alternate; loop: true; dur: 1500"></a-plane>
   </a-entity>
 </a-scene>
@@ -55,6 +62,17 @@ for (const x of [-0.52, 0.52]) {
     el('a-sphere', {radius: 0.1, scale: '1 0.25 0.1', color: '#4f8f2f', position: `${side * 0.11} ${0.28 + i * 0.25} 0`, rotation: `0 0 ${side * 30}`}, stalk);
   }
 }
+// Rumput savana 3D untuk kartu singa
+const rumput = document.querySelector('#rumput');
+for (const x of [-0.56, 0.56]) {
+  const rumpun = el('a-entity', {position: `${x} -0.45 0.05`,
+    animation: 'property: rotation; from: 0 0 -5; to: 0 0 5; dir: alternate; loop: true; dur: 1400; easing: easeInOutSine'}, rumput);
+  for (let i = -3; i <= 3; i++) {
+    const helai = el('a-entity', {rotation: `0 0 ${-i * 9}`}, rumpun);
+    const t = 0.5 - Math.abs(i) * 0.06;
+    el('a-cone', {'radius-bottom': 0.028, 'radius-top': 0, height: t, color: i % 2 ? '#d9a520' : '#a8861a', position: `0 ${t / 2} 0`}, helai);
+  }
+}
 el('a-entity', {light: 'type: ambient; intensity: 0.8'}, document.querySelector('a-scene'));
 
 const scene = document.querySelector('a-scene'), go = document.querySelector('#go'),
@@ -66,9 +84,11 @@ scene.addEventListener('arError', () => {
   start.style.display = 'flex'; hint.style.display = 'none';
   msg.textContent = 'Kamera tidak bisa dibuka. Izinkan akses kamera, buka lewat Chrome/Safari (https), lalu muat ulang.';
 });
-const target = document.querySelector('#target');
-target.addEventListener('targetFound', () => { window.found = true; hint.style.display = 'none'; });
-target.addEventListener('targetLost', () => { hint.style.display = 'block'; });
+window.seen = [];
+document.querySelectorAll('.target').forEach((t, i) => {
+  t.addEventListener('targetFound', () => { window.seen.push(i); hint.style.display = 'none'; });
+  t.addEventListener('targetLost', () => { hint.style.display = 'block'; });
+});
 </script>
 </body>
 </html>
