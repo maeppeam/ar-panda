@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AR Panda</title>
+<script src="./lib/aframe-v1.5.0.min.js"></script>
+<script src="./lib/mindar-image-aframe.prod.js"></script>
+<style>
+#wrap{position:fixed;inset:0;overflow:hidden}
+body{margin:0;overflow:hidden;font-family:sans-serif;background:#f6efdc}
+#start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#f6efdc;color:#22331a;text-align:center;padding:16px}
+#start img{width:min(60vw,260px);border-radius:16px}
+button{font-size:20px;padding:14px 40px;border:0;border-radius:999px;background:#2f5d28;color:#fff}
+#hint{position:fixed;z-index:9;left:16px;right:16px;bottom:20px;padding:12px;border-radius:12px;background:#000a;color:#fff;text-align:center;display:none}
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>AR Panda</h1>
+  <img src="./kartu-panda.png" alt="Gambar panda pemicu AR">
+  <p id="msg">Siapkan gambar panda di modul, lalu tekan Mulai.</p>
+  <button id="go" disabled>Memuat...</button>
+</div>
+<div id="hint">Arahkan kamera ke gambar panda</div>
+
+<div id="wrap">
+<a-scene mindar-image="imageTargetSrc: ./target.mind; autoStart: false; uiScanning: no; uiLoading: no" embedded vr-mode-ui="enabled: false" xr-mode-ui="enabled: false" device-orientation-permission-ui="enabled: false">
+  <a-assets><img id="info" src="./info.png"></a-assets>
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+  <a-entity id="target" mindar-image-target="targetIndex: 0">
+    <a-entity id="bambu"></a-entity>
+    <a-plane src="#info" position="0 -0.72 0.15" width="1" height="0.41" material="transparent: true; shader: flat"
+      animation="property: position; from: 0 -0.72 0.05; to: 0 -0.72 0.2; dir: alternate; loop: true; dur: 1500"></a-plane>
+  </a-entity>
+</a-scene>
+</div>
+
+<script>
+// Batang bambu 3D di kiri dan kanan kartu (lebar kartu = 1 satuan)
+const root = document.querySelector('#bambu');
+function el(tag, attrs, parent) {
+  const e = document.createElement(tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  parent.appendChild(e);
+  return e;
+}
+for (const x of [-0.52, 0.52]) {
+  const stalk = el('a-entity', {position: `${x} -0.45 0.05`,
+    animation: 'property: rotation; from: 0 0 -3; to: 0 0 3; dir: alternate; loop: true; dur: 1800; easing: easeInOutSine'}, root);
+  for (let i = 0; i < 4; i++) {
+    el('a-cylinder', {radius: 0.035, height: 0.23, color: '#6f9e3a', position: `0 ${0.12 + i * 0.25} 0`}, stalk);
+    el('a-torus', {radius: 0.036, 'radius-tubular': 0.01, color: '#3f6b24', rotation: '90 0 0', position: `0 ${0.245 + i * 0.25} 0`}, stalk);
+    const side = i % 2 ? 1 : -1;
+    el('a-sphere', {radius: 0.1, scale: '1 0.25 0.1', color: '#4f8f2f', position: `${side * 0.11} ${0.28 + i * 0.25} 0`, rotation: `0 0 ${side * 30}`}, stalk);
+  }
+}
+el('a-entity', {light: 'type: ambient; intensity: 0.8'}, document.querySelector('a-scene'));
+
+const scene = document.querySelector('a-scene'), go = document.querySelector('#go'),
+  start = document.querySelector('#start'), hint = document.querySelector('#hint'), msg = document.querySelector('#msg');
+function ready() { go.disabled = false; go.textContent = 'Mulai'; }
+scene.hasLoaded ? ready() : scene.addEventListener('loaded', ready);
+go.onclick = () => { start.style.display = 'none'; hint.style.display = 'block'; scene.systems['mindar-image-system'].start(); };
+scene.addEventListener('arError', () => {
+  start.style.display = 'flex'; hint.style.display = 'none';
+  msg.textContent = 'Kamera tidak bisa dibuka. Izinkan akses kamera, buka lewat Chrome/Safari (https), lalu muat ulang.';
+});
+const target = document.querySelector('#target');
+target.addEventListener('targetFound', () => { window.found = true; hint.style.display = 'none'; });
+target.addEventListener('targetLost', () => { hint.style.display = 'block'; });
+</script>
+</body>
+</html>
